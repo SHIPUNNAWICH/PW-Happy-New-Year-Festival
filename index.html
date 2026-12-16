@@ -380,7 +380,34 @@ function handleFile(file) {
     try {
       const data = parseWorkbook(XLSX.read(e.target.result, {type: 'array'}));
       if (!data.length) return alert('ไม่พบรายชื่อในไฟล์ กรุณาตรวจสอบรูปแบบไฟล์');
-      students = data; picked.clear(); hist = []; level = 'all'; room = 'all'; save(); resetStage(); renderAll();
+      students = data; picked.clear(); hist = []; level = 'all'; room = 'all'; save(); const DEFAULT_FILE = 'students.xlsx';
+
+async function loadDefaultFile(force = false) {
+
+  if (students.length && !force) return;          // มีข้อมูลอยู่แล้ว ไม่โหลดทับ (ประวัติการสุ่มจะไม่หาย)
+
+  try {
+
+    const res = await fetch(DEFAULT_FILE, {cache: 'no-store'});
+
+    if (!res.ok) return;
+
+    const data = parseWorkbook(XLSX.read(await res.arrayBuffer(), {type: 'array'}));
+
+    if (!data.length) return;
+
+    students = data; picked.clear(); hist = []; level = 'all'; room = 'all';
+
+    save(); resetStage(); renderAll();
+
+  } catch (e) { console.warn('โหลดไฟล์รายชื่ออัตโนมัติไม่สำเร็จ', e); }
+
+}
+
+
+resetStage(); renderAll();
+
+loadDefaultFile();
       alert(`✅ นำเข้าสำเร็จ ${data.length} รายชื่อ`);
     } catch (err) { alert('อ่านไฟล์ไม่สำเร็จ: ' + err.message); }
   };
