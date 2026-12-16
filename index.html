@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สุ่มชื่อนักเรียนโรงเรียนปทุมวิไล | School Draw</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+:root{
+  --bg: #f4f1ea;
+  --surface: #ffffff;
+  --surface-sub: #eae5d9;
+  --border: #e2dcd0;
+  --text: #2c3531;
+  --muted: #78827d;
+  --primary: #5b84d9;
+  --primary-dark: #3f6bc4;
+  --accent: #d8a47f;
+  --radius: 24px;
+  --radius-sm: 14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans Thai','Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px;width:100%}
+
+header{position:sticky;top:0;background:rgba(244,241,234,.85);backdrop-filter:blur(12px);z-index:10;padding:20px 0}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-size:22px;font-weight:700;display:flex;align-items:center;gap:10px}
+.logo span{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+nav{background:var(--surface-sub);padding:6px;border-radius:99px;display:flex;gap:4px;border:1px solid var(--border)}
+nav button{background:none;border:none;font:inherit;font-size:14px;font-weight:500;color:var(--muted);padding:8px 20px;border-radius:99px;cursor:pointer;transition:.2s}
+nav button.active{background:var(--surface);color:var(--text);box-shadow:0 4px 12px rgba(0,0,0,.04)}
+
+main{flex:1;padding:36px 0 60px}
+.page{display:none;animation:fade .3s ease}.page.show{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;gap:20px;flex-wrap:wrap}
+h1{font-size:36px;font-weight:700;letter-spacing:-0.5px}
+.sub{color:var(--muted);font-size:14px;margin-top:4px}
+.total-badge{background:var(--surface);border:1px solid var(--border);padding:10px 20px;border-radius:var(--radius-sm);text-align:right}
+.total-badge b{font-size:24px;font-weight:700;color:var(--primary);display:block}
+.total-badge span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+
+.grid{display:grid;grid-template-columns:360px 1fr;gap:28px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.02)}
+.label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:12px}
+h3{font-size:16px;font-weight:600;margin:20px 0 10px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:99px;padding:8px 16px;font:inherit;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:.2s}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+select,input[type="text"]{width:100%;height:46px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 16px;font:inherit;font-size:14px;background:var(--surface);color:var(--text);outline:none;transition:.2s}
+select:focus,input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(91,132,217,.15)}
+
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:46px;height:46px;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-sm);font-size:20px;cursor:pointer;transition:.2s}
+.stepper button:hover{background:var(--surface-sub)}
+.stepper input{width:80px;height:46px;text-align:center;border:1px solid var(--border);border-radius:var(--radius-sm);font:inherit;font-size:16px;font-weight:600;background:var(--surface)}
+
+.check{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--text);cursor:pointer}
+.check input{accent-color:var(--primary);width:18px;height:18px;border-radius:4px}
+
+.btn{width:100%;margin-top:24px;background:var(--primary);color:#fff;border:none;height:52px;border-radius:var(--radius-sm);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 20px rgba(91,132,217,.25)}
+.btn:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.ghost{background:var(--surface-sub);color:var(--text);border:1px solid var(--border);height:44px;font-size:13px;margin-top:12px;box-shadow:none}
+.btn.ghost:hover{background:var(--border)}
+
+.hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4}
+
+.stage{min-height:460px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;box-shadow:0 10px 30px rgba(0,0,0,.02)}
+.ready{text-align:center}
+.ready .big{font-size:96px;font-weight:700;letter-spacing:-2px;color:var(--primary);line-height:1.1}
+
+.results{display:grid;gap:16px;width:100%;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.results.single{grid-template-columns:1fr}
+.card{background:var(--surface-sub);border:1px solid var(--border);border-radius:var(--radius-sm);padding:22px;position:relative;opacity:0;transform:translateY(12px);animation:in .4s cubic-bezier(0.16,1,0.3,1) forwards}
+.card .no{position:absolute;top:14px;right:16px;font-size:12px;font-weight:700;color:var(--accent)}
+.card .name{font-size:18px;font-weight:700;min-height:30px;padding-right:20px}
+.card .meta{font-size:13px;color:var(--muted);margin-top:6px}
+.card.rolling .name{filter:blur(1px);color:var(--muted)}
+.card.done{background:var(--surface);border-color:var(--primary);box-shadow:0 8px 24px rgba(91,132,217,.15);animation:in .4s forwards,pop .5s cubic-bezier(0.175,0.885,0.32,1.275)}
+.results.single .card{text-align:center;padding:50px 20px;background:var(--surface);border-color:var(--primary)}
+.results.single .name{font-size:38px;padding:0}
+.results.single .meta{font-size:15px}
+
+@keyframes in{to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+.toolbar{display:flex;gap:12px;flex-wrap:wrap}
+.toolbar .btn{width:auto;padding:0 20px;margin:0}
+
+/* กล่องตั้งค่า (หน้ารายชื่อ) */
+.settings{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px}
+.settings-row{display:flex;gap:28px;flex-wrap:wrap}
+
+.history{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px}
+.history-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.history-head .label{margin:0}
+.history-item{border-top:1px solid var(--border);padding:12px 0;font-size:13px}
+.history-item:first-of-type{border-top:none;padding-top:0}
+.history-item small{color:var(--muted)}
+.history-item.latest small::after{content:'ล่าสุด';margin-left:8px;background:var(--primary);color:#fff;font-size:10px;padding:2px 8px;border-radius:99px}
+
+/* หน้ารายชื่อ */
+.list-header{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.upload-box{border:2px dashed var(--border);background:var(--surface-sub);padding:18px 28px;border-radius:var(--radius-sm);text-align:center;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:12px}
+.upload-box:hover{border-color:var(--primary);background:var(--surface)}
+.toolbar-list{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.toolbar-list>*{flex:1;min-width:180px}
+
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--radius);overflow:hidden;border:1px solid var(--border)}
+th,td{padding:14px 20px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
+th{background:var(--surface-sub);font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+tr:last-child td{border-bottom:none}
+
+footer{border-top:1px solid var(--border);padding:28px 0;background:var(--surface);margin-top:auto}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+footer b{color:var(--text);font-weight:600}
+
+/* ตัวเล่น YouTube ที่ซ่อนไว้สำหรับเสียงตอนสุ่มเสร็จ */
+#ytWinWrap{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1}
+
+@media(max-width:860px){.grid{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="logo">
+    <span><img src="logo.webp" alt="โลโก้โรงเรียนปทุมวิไล"></span>
+    School Draw
+  </div>
+  <nav><button class="active" data-page="draw">หน้าสุ่มรายชื่อ</button><button data-page="list">รายชื่อนักเรียนทั้งหมด</button></nav>
+</div></header>
+
+<main class="wrap">
+  <!-- หน้าสุ่ม -->
+  <section class="page show" id="page-draw">
+    <div class="head">
+      <div><h1>PW Happy New Year Festival</h1><p class="sub">สุ่มรางวัลจากคนทั้งโรงเรียนปทุมวิไล</p></div>
+      <div class="total-badge"><b id="totalCount">0</b><span>รายชื่อในระบบ</span></div>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <div class="label">ตั้งค่าการสุ่ม</div>
+          <h3>ระดับชั้น</h3>
+          <div class="chips" id="levelChips"></div>
+          <div id="roomBox" style="display:none">
+            <h3>ห้อง</h3>
+            <select id="roomSelect"></select>
+          </div>
+          <h3>จำนวนที่สุ่มต่อครั้ง</h3>
+          <div class="stepper">
+            <button id="minus">−</button><input id="qty" type="number" value="1" min="1"><button id="plus">+</button>
+          </div>
+          <button class="btn" id="drawBtn">เริ่มสุ่มรายชื่อ</button>
+          <p class="hint" id="poolHint"></p>
+          <button class="btn ghost" id="resetPicked">ล้างประวัติคนที่ถูกสุ่มแล้ว</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel stage" id="stage"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- หน้ารายชื่อ -->
+  <section class="page" id="page-list">
+    <div class="list-header">
+      <div><h1>รายชื่อนักเรียนทั้งหมด</h1><p class="sub" id="listSub">จัดการฐานข้อมูลและนำเข้าไฟล์ Excel ของโรงเรียน</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <label class="upload-box">📂 <span>อัปโหลดไฟล์ Excel</span>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden></label>
+        <button class="btn ghost" id="exportAll" style="margin:0;height:54px;padding:0 20px;width:auto">⬇️ โหลดไฟล์สำหรับสุ่ม</button>
+      </div>
+    </div>
+
+    <!-- ตั้งค่า (ย้ายมาจากหน้าสุ่ม) -->
+    <div class="settings">
+      <div class="label">ตั้งค่าการสุ่ม</div>
+      <div class="settings-row">
+        <label class="check"><input type="checkbox" id="noRepeat" checked> ไม่สุ่มซ้ำคนที่เคยได้แล้ว</label>
+        <label class="check"><input type="checkbox" id="soundOn" checked> 🔊 เปิดเสียงตอนสุ่ม</label>
+      </div>
+    </div>
+
+    <!-- ประวัติ + ปุ่มคัดลอก/ดาวน์โหลด -->
+    <div class="history" id="historyBox" style="display:none">
+      <div class="history-head">
+        <div class="label">ประวัติการสุ่มล่าสุด</div>
+        <div class="toolbar">
+          <button class="btn ghost" id="copyBtn">📋 คัดลอกผลการสุ่ม</button>
+          <button class="btn ghost" id="exportBtn">⬇️ ดาวน์โหลดผล (Excel)</button>
+        </div>
+      </div>
+      <div id="historyList"></div>
+    </div>
+
+    <div class="toolbar-list">
+      <input type="text" id="search" placeholder="🔍 ค้นหาชื่อ หรือเลขประจำตัว...">
+      <select id="levelFilter"></select>
+      <select id="roomFilter"></select>
+    </div>
+    <table><thead><tr><th>#</th><th>ชื่อ-นามสกุล</th><th>ชั้น</th><th>เลขที่</th><th>เลขประจำตัว</th></tr></thead><tbody id="tbody"></tbody></table>
+  </section>
+</main>
+
+<footer><div class="wrap">
+
+
+<!-- ตัวเล่นเสียงจาก YouTube (ซ่อนไว้) -->
+<div id="ytWinWrap"><div id="ytWinSound"></div></div>
+
+<script>
+/* ================= ตั้งค่าเสียงตอนสุ่มเสร็จ ================= */
+const WIN_SOUND = {
+  youtubeId: 'C_4OggPyq-A', // รหัสคลิป YouTube
+  start: 0,                 // เริ่มเล่นที่วินาทีที่เท่าไหร่ของคลิป
+  duration: 8,              // เล่นนานกี่วินาทีแล้วหยุด
+  file: 'win.mp3'                  // ถ้ามีไฟล์เสียงเอง เช่น 'win.mp3' ใส่ตรงนี้ จะใช้ไฟล์แทน YouTube
+};
+
+const $ = id => document.getElementById(id);
+let students = JSON.parse(localStorage.getItem('sd_students') || '[]');
+let picked = new Set(JSON.parse(localStorage.getItem('sd_picked') || '[]'));
+let hist = JSON.parse(localStorage.getItem('sd_history') || '[]');
+let level = 'all', room = 'all', drawing = false;
+
+const COLORS = ['#5b84d9', '#d8a47f', '#eae5d9'];
+
+const save = () => {
+  localStorage.setItem('sd_students', JSON.stringify(students));
+  localStorage.setItem('sd_picked', JSON.stringify([...picked]));
+  localStorage.setItem('sd_history', JSON.stringify(hist.slice(0, 30)));
+};
+const rand = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const cmp = (a, b) => a.localeCompare(b, 'th', {numeric: true});
+const levels = () => [...new Set(students.map(s => s.level))].sort(cmp);
+const rooms = lv => [...new Set(students.filter(s => lv === 'all' || s.level === lv).map(s => s.cls))].sort(cmp);
+const pool = () => students.filter(s => (level === 'all' || s.level === level) && (room === 'all' || s.cls === room) && !($('noRepeat').checked && picked.has(s.key)));
+const meta = s => `ชั้น ${s.cls}${s.no ? ' · เลขที่ ' + s.no : ''}${s.id ? ' · ' + s.id : ''}`;
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ================= เสียงติ๊ก / ดิ๊ง (สร้างในเบราว์เซอร์) ================= */
+let audioCtx = null;
+const ac = () => audioCtx || (audioCtx = new (window.AudioContext || window.webkitAudioContext)());
+const soundOn = () => $('soundOn').checked;
+function tone(freq, dur, type = 'sine', vol = 0.15, when = 0) {
+  if (!soundOn()) return;
+  try {
+    const c = ac(), t = c.currentTime + when;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+let lastTick = 0;
+function tickSound() {
+  const now = performance.now();
+  if (now - lastTick < 45) return;
+  lastTick = now;
+  tone(650 + Math.random() * 250, 0.04, 'square', 0.04);
+}
+let lastDing = 0;
+function dingSound() {
+  const now = performance.now();
+  if (now - lastDing < 80) return;
+  lastDing = now;
+  tone(1318.5, 0.35, 'triangle', 0.12);
+  tone(1975.5, 0.25, 'sine', 0.05, 0.03);
+}
+function fanfareSound() { // เสียงสำรอง ถ้าโหลดเสียง YouTube/ไฟล์ไม่ได้
+  [523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.18, 'triangle', 0.14, i * 0.11));
+  [523.25, 659.25, 783.99, 1046.5].forEach(f => tone(f, 0.9, 'triangle', 0.09, 0.36));
+}
+
+/* ================= เสียงตอนสุ่มเสร็จ (YouTube หรือไฟล์) ================= */
+let ytPlayer = null, ytReady = false, winStopTimer = null;
+const winAudio = WIN_SOUND.file ? new Audio(WIN_SOUND.file) : null;
+if (winAudio) winAudio.preload = 'auto';
+
+window.onYouTubeIframeAPIReady = () => {
+  if (winAudio) return;
+  ytPlayer = new YT.Player('ytWinSound', {
+    width: 200, height: 200, videoId: WIN_SOUND.youtubeId,
+    playerVars: {controls: 0, disablekb: 1, playsinline: 1, rel: 0, start: WIN_SOUND.start},
+    events: {
+      onReady: () => { ytReady = true; },
+      onError: () => { ytReady = false; }
+    }
+  });
+};
+function primeWinSound() { // "ปลุก" ตัวเล่นตอนกดปุ่ม เพื่อให้เบราว์เซอร์ยอมเล่นเสียงทีหลัง
+  if (!soundOn()) return;
+  if (winAudio) { winAudio.load(); return; }
+  if (!ytReady) return;
+  try {
+    ytPlayer.mute(); ytPlayer.seekTo(WIN_SOUND.start, true); ytPlayer.playVideo();
+    setTimeout(() => { try { ytPlayer.pauseVideo(); ytPlayer.seekTo(WIN_SOUND.start, true); } catch (e) {} }, 400);
+  } catch (e) {}
+}
+function stopWinSound() {
+  clearTimeout(winStopTimer);
+  try { if (winAudio) winAudio.pause(); if (ytReady) ytPlayer.pauseVideo(); } catch (e) {}
+}
+function playWinSound() {
+  if (!soundOn()) return;
+  clearTimeout(winStopTimer);
+  if (winAudio) {
+    winAudio.currentTime = WIN_SOUND.start;
+    winAudio.play().catch(fanfareSound);
+    winStopTimer = setTimeout(stopWinSound, WIN_SOUND.duration * 1000);
+    return;
+  }
+  if (ytReady) {
+    try {
+      ytPlayer.unMute(); ytPlayer.setVolume(100);
+      ytPlayer.seekTo(WIN_SOUND.start, true); ytPlayer.playVideo();
+      winStopTimer = setTimeout(stopWinSound, WIN_SOUND.duration * 1000);
+      return;
+    } catch (e) {}
+  }
+  fanfareSound();
+}
+
+/* ================= จำค่าตั้งค่า ================= */
+$('soundOn').checked = localStorage.getItem('sd_sound') !== 'off';
+$('noRepeat').checked = localStorage.getItem('sd_norepeat') !== 'off';
+$('soundOn').onchange = () => { localStorage.setItem('sd_sound', soundOn() ? 'on' : 'off'); if (!soundOn()) stopWinSound(); };
+$('noRepeat').onchange = () => { localStorage.setItem('sd_norepeat', $('noRepeat').checked ? 'on' : 'off'); resetStage(); renderCounts(); };
+
+/* ================= อ่านไฟล์ Excel ================= */
+function parseWorkbook(wb) {
+  const out = [];
+  wb.SheetNames.forEach(sn => {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header: 1, defval: '', raw: false});
+    let col = null, curClass = '';
+    rows.forEach(r => {
+      const cells = r.map(c => String(c).trim());
+      const filled = cells.filter(Boolean);
+      const line = filled.join(' ');
+      const m = line.match(/(มัธยมศึกษา|ประถมศึกษา)ปีที่\s*(\d+)\s*\/\s*(\d+)/);
+      if (m && filled.length <= 2) { curClass = `${m[1] === 'ประถมศึกษา' ? 'ป' : 'ม'}.${m[2]}/${m[3]}`; return; }
+      const h = cells.map(c => c.replace(/\s/g, ''));
+      if (h.some(c => c.startsWith('เลขที่')) && h.some(c => c.includes('ชื่อ'))) {
+        col = {no: h.findIndex(c => c.startsWith('เลขที่')), id: h.findIndex(c => (c.includes('ประจำตัว') || c.includes('รหัส')) && !c.includes('ประชาชน')), name: h.findIndex(c => c.includes('ชื่อ') && !c.includes('ที่ปรึกษา') && !c.includes('ผู้ปกครอง')), cls: h.findIndex(c => c === 'ชั้น' || c === 'ห้อง')};
+        return;
+      }
+      if (!col || col.name < 0) return;
+      const name = (cells[col.name] || '').replace(/\s+/g, ' ').trim();
+      const no = col.no >= 0 ? cells[col.no] : '';
+      if (!name || /ที่ปรึกษา/.test(line)) return;
+      if (col.cls < 0 && !/^\d+$/.test(no)) return;
+      let cls = col.cls >= 0 && cells[col.cls] ? cells[col.cls] : (curClass || sn);
+      cls = cls.replace(/\s/g, '');
+      const id = col.id >= 0 ? cells[col.id] : '';
+      const lm = cls.match(/^(ม|ป)\.?(\d+)/);
+      out.push({name, cls, no, id, level: lm ? `${lm[1]}.${lm[2]}` : cls.split('/')[0], key: id || `${cls}|${no}|${name}`});
+    });
+  });
+  return out.sort((a, b) => cmp(a.cls, b.cls) || (+a.no) - (+b.no));
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = parseWorkbook(XLSX.read(e.target.result, {type: 'array'}));
+      if (!data.length) return alert('ไม่พบรายชื่อในไฟล์ กรุณาตรวจสอบรูปแบบไฟล์');
+      students = data; picked.clear(); hist = []; level = 'all'; room = 'all'; save(); resetStage(); renderAll();
+      alert(`✅ นำเข้าสำเร็จ ${data.length} รายชื่อ`);
+    } catch (err) { alert('อ่านไฟล์ไม่สำเร็จ: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ================= แสดงผล ================= */
+function renderChips() {
+  $('levelChips').innerHTML = [['all', `ทั้งโรงเรียน (${students.length})`], ...levels().map(l => [l, `${l} (${students.filter(s => s.level === l).length})`])]
+    .map(([v, t]) => `<button class="chip ${level === v ? 'active' : ''}" data-v="${esc(v)}">${esc(t)}</button>`).join('');
+  $('roomBox').style.display = level === 'all' ? 'none' : 'block';
+  $('roomSelect').innerHTML = `<option value="all">ทุกห้อง</option>` + rooms(level).map(r => `<option ${r === room ? 'selected' : ''}>${esc(r)}</option>`).join('');
+}
+function renderCounts() {
+  const p = pool().length;
+  $('totalCount').textContent = students.length.toLocaleString();
+  $('poolHint').textContent = students.length ? `สุ่มจากตัวเลือกนี้ ${p.toLocaleString()} คน` : 'ยังไม่มีข้อมูล กรุณานำเข้าไฟล์ Excel ที่หน้ารายชื่อ';
+  if ($('readyCount')) $('readyCount').textContent = p.toLocaleString();
+  $('drawBtn').disabled = !p || drawing;
+}
+function renderListFilters(resetRoom = false) {
+  const lf = $('levelFilter').value || 'all';
+  const rf = resetRoom ? 'all' : ($('roomFilter').value || 'all');
+  $('levelFilter').innerHTML = `<option value="all">ทุกระดับชั้น</option>` + levels().map(l => `<option ${l === lf ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  $('roomFilter').innerHTML = `<option value="all">ทุกห้อง</option>` + rooms($('levelFilter').value).map(r => `<option ${r === rf ? 'selected' : ''}>${esc(r)}</option>`).join('');
+}
+function renderList() {
+  const q = $('search').value.trim().toLowerCase(), lf = $('levelFilter').value, rf = $('roomFilter').value;
+  const rows = students.filter(s => (lf === 'all' || s.level === lf) && (rf === 'all' || s.cls === rf) && (s.name.toLowerCase().includes(q) || String(s.id).includes(q)));
+  $('listSub').textContent = `ทั้งหมด ${students.length.toLocaleString()} คน · แสดง ${rows.length.toLocaleString()} คน`;
+  $('tbody').innerHTML = rows.slice(0, 1500).map((s, i) => `<tr><td>${i + 1}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.cls)}</td><td>${esc(s.no)}</td><td>${esc(s.id)}</td></tr>`).join('');
+}
+function renderHistory() {
+  $('historyBox').style.display = hist.length ? 'block' : 'none';
+  $('historyList').innerHTML = hist.slice(0, 10).map((h, i) => `<div class="history-item ${i === 0 ? 'latest' : ''}"><small>${esc(h.time)} · ${esc(h.scope)} · ${h.items.length} คน</small><br><b>${h.items.map(s => esc(s.name)).join(', ')}</b></div>`).join('');
+}
+function resetStage() {
+  $('stage').innerHTML = `<div class="ready"><div class="label">พร้อมสุ่ม</div><div class="big" id="readyCount">0</div><div class="sub" style="color:var(--muted);margin-top:4px">รายชื่อในรอบนี้</div></div>`;
+}
+function renderAll() { renderChips(); renderCounts(); renderListFilters(); renderList(); renderHistory(); }
+function goPage(name) {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x.dataset.page === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('show', p.id === 'page-' + name));
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+/* ================= การสุ่ม ================= */
+function sample(arr, n) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, n);
+}
+function draw() {
+  const p = pool();
+  const n = Math.min(Math.max(1, +$('qty').value || 1), p.length);
+  if (!n || drawing) return;
+  if (soundOn()) { try { ac().resume(); } catch (e) {} }
+  stopWinSound();
+  primeWinSound();
+  drawing = true; renderCounts();
+  const winners = sample(p, n);
+  $('stage').innerHTML = `<div class="results ${n === 1 ? 'single' : ''}" id="results"></div>`;
+  const box = $('results'), step = Math.min(400, 3000 / n);
+  const minDelay = n > 50 ? 120 : 40;
+  let finished = 0;
+
+  winners.forEach((w, i) => {
+    const card = document.createElement('div');
+    card.className = 'card rolling';
+    card.style.animationDelay = Math.min(i * 40, 600) + 'ms';
+    card.innerHTML = `<span class="no">#${i + 1}</span><div class="name"></div><div class="meta"></div>`;
+    box.appendChild(card);
+    const nameEl = card.querySelector('.name'), metaEl = card.querySelector('.meta');
+    const total = 1800 + i * step, start = performance.now();
+    (function roll() {
+      const elapsed = performance.now() - start;
+      if (elapsed >= total) {
+        card.classList.replace('rolling', 'done');
+        nameEl.textContent = w.name;
+        metaEl.textContent = meta(w);
+        dingSound();
+        if (n <= 10 && window.confetti) {
+          const r = card.getBoundingClientRect();
+          confetti({particleCount: 30, spread: 60, startVelocity: 25, origin: {x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight}, colors: COLORS});
+        }
+        if (++finished === n) done(winners);
+        return;
+      }
+      const r = p[rand(p.length)];
+      nameEl.textContent = r.name;
+      metaEl.textContent = 'ชั้น ' + r.cls;
+      tickSound();
+      const t = elapsed / total;
+      setTimeout(roll, minDelay + 260 * t * t * t);
+    })();
+  });
+}
+function done(winners) {
+  drawing = false;
+  winners.forEach(w => picked.add(w.key));
+  const scope = level === 'all' ? 'ทั้งโรงเรียน' : (room === 'all' ? level : room);
+  hist.unshift({time: new Date().toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'}), scope, items: winners.map(({name, cls, no, id}) => ({name, cls, no, id}))});
+  save(); renderHistory(); renderCounts();
+  playWinSound();
+  if (window.confetti) confetti({particleCount: 160, spread: 100, origin: {y: .6}, colors: COLORS});
+}
+
+/* ================= คัดลอก / ดาวน์โหลด ================= */
+const latest = () => (hist[0] ? hist[0].items : []);
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  document.execCommand('copy'); ta.remove();
+  return Promise.resolve();
+}
+$('copyBtn').onclick = () => {
+  const list = latest();
+  if (!list.length) return alert('ยังไม่มีผลการสุ่ม');
+  copyText(list.map((s, i) => `${i + 1}. ${s.name} ${meta(s)}`).join('\n')).then(() => {
+    $('copyBtn').textContent = '✅ คัดลอกแล้ว';
+    setTimeout(() => $('copyBtn').textContent = '📋 คัดลอกผลการสุ่ม', 1500);
+  }).catch(() => alert('คัดลอกไม่สำเร็จ'));
+};
+$('exportBtn').onclick = () => {
+  const list = latest();
+  if (!list.length) return alert('ยังไม่มีผลการสุ่ม');
+  const ws = XLSX.utils.json_to_sheet(list.map((s, i) => ({'ลำดับ': i + 1, 'ชื่อ-นามสกุล': s.name, 'ชั้น': s.cls, 'เลขที่': s.no, 'เลขประจำตัว': s.id})));
+  ws['!cols'] = [{wch: 6}, {wch: 32}, {wch: 8}, {wch: 6}, {wch: 12}];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ผลการสุ่ม');
+  XLSX.writeFile(wb, `ผลการสุ่ม_${new Date().toISOString().slice(0, 10)}.xlsx`);
+};
+
+/* ================= Event ================= */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => goPage(b.dataset.page));
+$('levelChips').onclick = e => { const c = e.target.closest('.chip'); if (!c || drawing) return; level = c.dataset.v; room = 'all'; resetStage(); renderChips(); renderCounts(); };
+$('roomSelect').onchange = e => { if (drawing) return; room = e.target.value; resetStage(); renderCounts(); };
+$('minus').onclick = () => $('qty').value = Math.max(1, +$('qty').value - 1);
+$('plus').onclick = () => $('qty').value = +$('qty').value + 1;
+$('drawBtn').onclick = draw;
+$('resetPicked').onclick = () => { if (confirm('ล้างประวัติคนที่ถูกสุ่มแล้ว?')) { picked.clear(); hist = []; save(); resetStage(); renderAll(); } };
+$('fileInput').onchange = e => handleFile(e.target.files[0]);
+$('exportAll').onclick = () => {
+  if (!students.length) return alert('ยังไม่มีข้อมูลนักเรียน');
+  const wb = XLSX.utils.book_new();
+  const add = (name, list) => {
+    const ws = XLSX.utils.json_to_sheet(list.map(s => ({'ชื่อ-นามสกุล': s.name, 'ชั้น': s.cls, 'เลขที่': +s.no || s.no, 'เลขประจำตัว': s.id})));
+    XLSX.utils.sheet_add_aoa(ws, [['ค่าสุ่ม']], {origin: 'E1'});
+    list.forEach((_, i) => ws[XLSX.utils.encode_cell({r: i + 1, c: 4})] = {t: 'n', f: 'RAND()'});
+    ws['!cols'] = [{wch: 32}, {wch: 8}, {wch: 6}, {wch: 12}, {wch: 10}];
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  };
+  add('ทั้งโรงเรียน', students);
+  levels().forEach(l => add(l, students.filter(s => s.level === l)));
+  XLSX.writeFile(wb, 'รายชื่อนักเรียน_สำหรับสุ่ม.xlsx');
+};
+$('search').oninput = renderList;
+$('levelFilter').onchange = () => { renderListFilters(true); renderList(); };
+$('roomFilter').onchange = renderList;
+
+resetStage(); renderAll();
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
