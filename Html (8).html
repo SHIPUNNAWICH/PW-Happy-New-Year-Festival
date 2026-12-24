@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สุ่มชื่อนักเรียนโรงเรียนปทุมวิไล | PW School Draw</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+/* ================= สีและธีม (แก้ตรงนี้ที่เดียว) ================= */
+:root{
+  --bg-image: url('bg.jpg');      /* ภาพพื้นหลัง */
+  --text: #1b2f66;
+  --heading: #1b46b0;
+  --name: #14318f;                /* สีชื่อคนที่ถูกสุ่ม */
+  --muted: #3f5590;
+  --primary: #3b7bf5;
+  --primary-dark: #2a5fd8;
+  --grad: linear-gradient(135deg,#8be6ff 0%,#4d8ff7 45%,#2d62e6 100%);
+
+  /* ---- Liquid Glass ---- */
+  --glass: linear-gradient(135deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.16) 45%, rgba(255,255,255,.26) 100%);
+  --glass-in: rgba(255,255,255,.38);
+  --glass-in-hover: rgba(255,255,255,.6);
+  --glass-border: rgba(255,255,255,.7);
+  --glass-blur: blur(22px) saturate(170%);
+  --glass-shadow: 0 10px 40px rgba(20,45,110,.18), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(255,255,255,.3), inset 0 0 24px rgba(255,255,255,.18);
+  --border: rgba(255,255,255,.6);
+
+  --radius: 28px;
+  --radius-sm: 16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Montserrat','Noto Sans Thai',sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:#cfd9f2}
+
+body::before{content:'';position:fixed;inset:0;z-index:-1;
+  background:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.08)), var(--bg-image) center/cover no-repeat}
+
+#snow{position:fixed;inset:0;pointer-events:none;z-index:5}
+
+.wrap{max-width:1640px;margin:0 auto;padding:0 48px;width:100%}
+
+/* ================= กรอบ Liquid Glass ================= */
+.panel,.total-badge,.settings,.history,.list-header,.head,nav,.logo,table,.draw-zone .hint{
+  background:var(--glass);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shadow);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .panel,.total-badge,.settings,.history,.list-header,.head,nav,.logo,table,.draw-zone .hint{background:rgba(255,255,255,.82)}
+}
+
+/* ================= ส่วนหัว ================= */
+header{padding:30px 0 10px;position:relative;z-index:6}
+header .wrap{display:flex;flex-direction:column;align-items:center;gap:20px}
+.logo{display:flex;align-items:center;gap:18px;font-size:44px;font-weight:800;color:var(--heading);letter-spacing:-.5px;padding:10px 32px 10px 10px;border-radius:34px}
+.logo span{width:78px;height:78px;border-radius:24px;background:rgba(255,255,255,.75);border:1px solid var(--glass-border);padding:7px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:contain}
+nav{padding:6px;border-radius:99px;display:flex;gap:4px}
+nav button{background:none;border:none;font:inherit;font-size:17px;font-weight:600;color:var(--muted);padding:11px 28px;border-radius:99px;cursor:pointer;transition:.2s}
+nav button:hover{color:var(--heading)}
+nav button.active{background:rgba(255,255,255,.8);color:var(--heading);box-shadow:0 4px 14px rgba(59,123,245,.18)}
+
+main{flex:1;padding:28px 0 60px}
+.page{display:none;animation:fade .3s ease}.page.show{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;gap:20px;flex-wrap:wrap;padding:26px 36px;border-radius:var(--radius)}
+h1{font-size:clamp(34px,3vw,52px);font-weight:800;letter-spacing:-0.5px;color:var(--heading);line-height:1.2;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.sub{color:var(--muted);font-size:18px;margin-top:6px;font-weight:500}
+.total-badge{padding:14px 28px;border-radius:var(--radius-sm);text-align:right;background:rgba(255,255,255,.45)}
+.total-badge b{font-size:36px;font-weight:800;display:block;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.total-badge span{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+
+.panel{border-radius:var(--radius);padding:32px}
+.label{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:12px}
+h3{font-size:19px;font-weight:700;margin:0 0 14px;color:var(--heading)}
+
+/* ================= แถบตั้งค่าแนวนอน ================= */
+.settings-bar{display:flex;align-items:flex-end;gap:40px;flex-wrap:wrap;padding:30px 40px}
+.ctrl-level{flex:1;min-width:420px}
+#roomBox{width:230px}
+.ctrl-reset{margin-left:auto}
+.ctrl-reset .btn.ghost{margin:0;width:auto;padding:0 24px;height:56px;font-size:15px}
+
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{border:1px solid var(--border);background:var(--glass-in);border-radius:99px;padding:12px 22px;font:inherit;font-size:17px;font-weight:600;color:var(--muted);cursor:pointer;transition:.2s}
+.chip:hover{background:var(--glass-in-hover);color:var(--primary)}
+.chip.active{background:var(--primary);color:#fff;border-color:rgba(255,255,255,.8);box-shadow:0 6px 16px rgba(59,123,245,.35)}
+
+/* ปุ่มสุ่ม ม.1–ม.6 ชั้นละ 1 คน */
+.chip.chip-each{background:var(--grad);color:#fff;border:1px solid rgba(255,255,255,.85);font-weight:700;
+  box-shadow:0 6px 18px rgba(45,98,230,.35), inset 0 1px 0 rgba(255,255,255,.6)}
+.chip.chip-each:hover{background:var(--grad);color:#fff;transform:translateY(-1px);box-shadow:0 10px 24px rgba(45,98,230,.45), inset 0 1px 0 rgba(255,255,255,.6)}
+.chip.chip-each:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+select,input[type="text"]{width:100%;height:56px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 18px;font:inherit;font-size:17px;background:var(--glass-in);color:var(--text);outline:none;transition:.2s}
+select:focus,input:focus{background:var(--glass-in-hover);border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,123,245,.2)}
+input::placeholder{color:var(--muted)}
+select option{color:#1b2f66;background:#fff}
+
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:56px;height:56px;border:1px solid var(--border);background:var(--glass-in);color:var(--heading);border-radius:var(--radius-sm);font-size:26px;cursor:pointer;transition:.2s}
+.stepper button:hover{background:var(--glass-in-hover)}
+.stepper input{width:100px;height:56px;text-align:center;border:1px solid var(--border);border-radius:var(--radius-sm);font:inherit;font-size:24px;font-weight:700;background:var(--glass-in);color:var(--heading)}
+
+.check{display:flex;gap:10px;align-items:center;font-size:17px;font-weight:500;color:var(--text);cursor:pointer}
+.check input{accent-color:var(--primary);width:20px;height:20px}
+
+/* ---- แถบเลื่อนระดับเอฟเฟกต์ (ใช้งานได้ทุกเบราว์เซอร์) ---- */
+.fx-ctrl{flex-basis:100%;max-width:560px;margin-top:8px}
+.fx-top{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600;margin-bottom:12px;gap:12px}
+.fx-top b{color:#fff;background:var(--primary);padding:4px 16px;border-radius:99px;font-size:15px;white-space:nowrap}
+.fx-ctrl input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:10px;margin:12px 0;border-radius:99px;cursor:pointer;outline:none;
+  border:1px solid var(--border);
+  background:linear-gradient(to right,var(--primary) 0 var(--p,100%),rgba(255,255,255,.6) var(--p,100%) 100%)}
+.fx-ctrl input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid var(--primary);box-shadow:0 4px 12px rgba(59,123,245,.45);cursor:grab}
+.fx-ctrl input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid var(--primary);box-shadow:0 4px 12px rgba(59,123,245,.45);cursor:grab}
+.fx-ticks{display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:var(--muted);margin-top:4px}
+.fx-ticks span{cursor:pointer;padding:4px 10px;border-radius:99px;transition:.2s}
+.fx-ticks span:hover{background:var(--glass-in-hover)}
+.fx-ticks span.on{color:#fff;background:var(--primary)}
+
+.btn{width:100%;margin-top:24px;background:var(--primary);color:#fff;border:none;height:56px;border-radius:var(--radius-sm);font:inherit;font-size:17px;font-weight:600;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 20px rgba(59,123,245,.3)}
+.btn:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.ghost{background:var(--glass-in);color:var(--heading);border:1px solid var(--border);height:50px;font-size:15px;margin-top:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.btn.ghost:hover{background:var(--glass-in-hover)}
+
+/* ================= ปุ่มสุ่มใหญ่กึ่งกลาง ================= */
+.draw-zone{text-align:center;margin:34px 0}
+.btn-big{display:inline-flex;width:auto;min-width:min(560px,100%);height:100px;padding:0 70px;margin:0;border-radius:99px;
+  background:var(--grad);font-size:34px;font-weight:800;letter-spacing:.5px;border:2px solid rgba(255,255,255,.7);
+  box-shadow:0 18px 44px rgba(45,98,230,.45), inset 0 2px 0 rgba(255,255,255,.6)}
+.btn-big:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 22px 50px rgba(45,98,230,.55), inset 0 2px 0 rgba(255,255,255,.6)}
+.btn-big:disabled{transform:none}
+.draw-zone .hint{display:inline-block;font-size:18px;margin-top:18px;padding:8px 22px;border-radius:99px;color:var(--text);font-weight:500}
+
+.hint{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.4}
+
+/* ================= เวทีแสดงชื่อ ================= */
+.stage{min-height:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px}
+.ready{text-align:center}
+.ready .label{font-size:16px}
+.ready .big{font-size:clamp(110px,11vw,200px);font-weight:800;letter-spacing:-3px;line-height:1.05;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(255,255,255,.6))}
+.ready .sub{font-size:22px}
+
+.results{display:grid;gap:22px;width:100%;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr))}
+.results.single{grid-template-columns:minmax(0,1fr)}
+/* ขอบหนา 3px เท่ากันทุกสถานะ การ์ดจะได้ไม่ขยับตอนเปลี่ยนกรอบ */
+.card{min-width:0;background:rgba(255,255,255,.3);border:3px solid var(--border);border-radius:22px;padding:30px 32px;position:relative;opacity:0;transform:translateY(12px);animation:in .4s cubic-bezier(0.16,1,0.3,1) forwards;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.card .no{position:absolute;top:16px;right:22px;font-size:18px;font-weight:800;color:var(--primary)}
+/* ชื่อ/ข้อมูลชั้น: ขนาดตัวอักษรคงที่ ชื่อยาวจะย่อด้วย transform แทน การ์ดจึงไม่สั่น */
+.card .name,.card .meta{display:flex;align-items:center;justify-content:flex-start;max-width:100%}
+.card .name{font-size:34px;font-weight:800;line-height:1.3;min-height:1.3em;padding-right:36px;color:var(--name)}
+.card .meta{font-size:20px;font-weight:500;color:var(--muted);margin-top:8px;line-height:1.4;min-height:1.4em}
+.card .name>span,.card .meta>span{display:inline-block;flex:none;white-space:nowrap;transform-origin:left center}
+.card.rolling .name{filter:blur(1.2px);color:var(--muted)}
+.card.done{opacity:1;transform:none;background:rgba(255,255,255,.72);border-color:var(--primary);box-shadow:0 12px 30px rgba(59,123,245,.25), inset 0 1px 0 #fff;animation:pop .5s cubic-bezier(0.175,0.885,0.32,1.275)}
+
+/* การ์ดสุ่มทีละ 1 คน: padding และขนาดชื่อเท่ากันทุกสถานะ */
+.results.single .card{text-align:center;padding:60px 30px 90px}
+.results.single .no{font-size:22px}
+.results.single .name{font-size:clamp(64px,7vw,132px);padding:0;letter-spacing:-.5px}
+.results.single .meta{font-size:clamp(22px,2vw,34px);margin-top:16px}
+.results.single .name,.results.single .meta{justify-content:center}
+.results.single .name>span,.results.single .meta>span{transform-origin:center}
+
+@keyframes in{to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+/* ================= หน้ารายชื่อ ================= */
+.toolbar{display:flex;gap:12px;flex-wrap:wrap}
+.toolbar .btn{width:auto;padding:0 22px;margin:0}
+
+.settings{border-radius:var(--radius);padding:28px;margin-bottom:24px}
+.settings-row{display:flex;gap:32px;flex-wrap:wrap}
+
+.history{border-radius:var(--radius);padding:28px;margin-bottom:24px}
+.history-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.history-head .label{margin:0}
+.history-item{border-top:1px solid var(--border);padding:14px 0;font-size:16px}
+.history-item:first-of-type{border-top:none;padding-top:0}
+.history-item small{color:var(--muted);font-size:14px}
+.history-item b{color:var(--heading)}
+.history-item.latest small::after{content:'ล่าสุด';margin-left:8px;background:var(--primary);color:#fff;font-size:12px;padding:2px 10px;border-radius:99px}
+
+.list-header{border-radius:var(--radius);padding:32px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.upload-box{border:2px dashed rgba(255,255,255,.9);background:var(--glass-in);color:var(--heading);padding:0 30px;height:58px;border-radius:var(--radius-sm);cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:12px;font-size:16px;font-weight:600}
+.upload-box:hover{border-color:var(--primary);background:var(--glass-in-hover)}
+.toolbar-list{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.toolbar-list>*{flex:1;min-width:200px}
+
+table{width:100%;border-collapse:separate;border-spacing:0;border-radius:var(--radius);overflow:hidden}
+th,td{padding:16px 24px;border-bottom:1px solid var(--border);text-align:left;font-size:16px}
+th{background:rgba(255,255,255,.4);font-weight:700;color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.5px}
+tbody tr:hover td{background:rgba(255,255,255,.25)}
+td b{color:var(--heading)}
+tr:last-child td{border-bottom:none}
+
+footer{padding:20px 0;margin-top:auto}
+
+#ytWinWrap{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1}
+
+@media(max-width:900px){
+  .wrap{padding:0 20px}
+  .logo{font-size:30px}.logo span{width:56px;height:56px}
+  .ctrl-level{min-width:100%}
+  .ctrl-reset{margin-left:0}
+  .btn-big{height:80px;font-size:26px;padding:0 40px}
+  .results{grid-template-columns:minmax(0,1fr)}
+  .stage{padding:24px}
+}
+
+/* ================= เอฟเฟกต์ฉลองผู้โชคดี ================= */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60}
+#confettiCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:65}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:70;opacity:0;
+  background:radial-gradient(circle at 50% 55%,rgba(255,255,255,.95) 0%,rgba(255,236,170,.65) 30%,rgba(255,255,255,0) 70%)}
+#flash.go{animation:flash .9s ease-out}
+@keyframes flash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+
+/* ลำแสงหมุนหลังชื่อ (ลดขนาดลง + ให้การ์ดจอช่วยหมุน) */
+.stage{position:relative;overflow:hidden;isolation:isolate}
+.stage .results{position:relative;z-index:1}
+.rays{position:absolute;left:50%;top:50%;width:1400px;height:1400px;margin:-700px 0 0 -700px;z-index:0;pointer-events:none;border-radius:50%;will-change:transform,opacity;
+  background:repeating-conic-gradient(rgba(255,210,80,.5) 0deg 6deg,rgba(255,255,255,0) 6deg 18deg);
+  -webkit-mask-image:radial-gradient(circle closest-side,#000 0%,rgba(0,0,0,.55) 35%,transparent 70%);
+  mask-image:radial-gradient(circle closest-side,#000 0%,rgba(0,0,0,.55) 35%,transparent 70%);
+  animation:raysIn 1.2s ease-out both,spin 24s linear infinite}
+.rays::after{content:'';position:absolute;inset:38%;border-radius:50%;background:radial-gradient(circle,rgba(255,240,180,.95) 0%,rgba(255,240,180,0) 70%)}
+@keyframes raysIn{from{opacity:0}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ช่วงค้างชื่อหลอก (เปลี่ยนแค่สี/ลายขอบ ไม่เปลี่ยนความหนา) */
+.card.hold{opacity:1;border-style:dashed;border-color:#ffb2e5;background:rgba(221,248,255,.8);animation:suspense .5s ease-in-out infinite}
+.card.hold .name{color:var(--name);filter:none}
+.card.hold::before{content:'';position:absolute;top:14px;left:22px;font-size:17px;font-weight:800;color:#76bafa}
+.results.single .card.hold::before{left:50%;transform:translateX(-50%);top:22px;font-size:26px}
+@keyframes suspense{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+
+/* การ์ดผู้โชคดี */
+.results .card.win{opacity:1;border-color:#ffc83d;background:linear-gradient(135deg,rgba(255,255,255,.94),rgba(255,247,220,.9));
+  box-shadow:0 14px 40px rgba(59,123,245,.3);animation:winPop .6s ease-out both}
+/* แสงเรือง: วาดเงาครั้งเดียว แล้วแค่จางเข้า-ออก (ลื่นกว่าการเปลี่ยนเงาทุกเฟรม) */
+.results .card.win::after{content:'';position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;opacity:0;will-change:opacity;
+  box-shadow:0 0 0 10px rgba(255,200,61,.25),0 0 70px 14px rgba(255,210,90,.8);animation:glowPulse 1.8s ease-in-out .6s infinite}
+@keyframes winPop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes glowPulse{0%,100%{opacity:0}50%{opacity:1}}
+.card.win .no{color:#e08a00}
+.card.win:not(.flip-in) .name>span{background:linear-gradient(100deg,var(--name) 0%,var(--name) 40%,#ffbf1f 47%,#fff6c9 50%,#ffbf1f 53%,var(--name) 60%,var(--name) 100%);
+  background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2.4s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
+
+/* พลิกการ์ด 2 จังหวะ: เปลี่ยนกรอบตอนการ์ดหันข้าง (มองไม่เห็น) จึงไม่เห็นการกระตุก */
+.results .card.flip-out{opacity:1;animation:flipOut .22s ease-in both}
+.results .card.flip-in,.results .card.win.flip-in{opacity:1;animation:flipIn .28s ease-out both}
+@keyframes flipOut{from{transform:perspective(900px) rotateX(0)}to{transform:perspective(900px) rotateX(90deg)}}
+@keyframes flipIn{from{transform:perspective(900px) rotateX(-90deg)}to{transform:perspective(900px) rotateX(0)}}
+
+/* ป้าย BOOYHA + รูป (จองที่ไว้ตั้งแต่แรก แค่ซ่อนไว้จนกว่าจะชนะ) */
+.win-badge{display:flex;align-items:center;justify-content:center;gap:22px;margin-bottom:14px;
+  font-size:clamp(30px,2.8vw,50px);font-weight:800;letter-spacing:4px;color:#e08a00;
+  text-shadow:0 2px 0 #fff,0 0 18px rgba(255,190,40,.6)}
+.card:not(.win) .win-badge{visibility:hidden}
+.card.win .win-badge{animation:badgeIn .7s cubic-bezier(.17,.89,.32,1.28) both}
+.win-badge img{height:1.9em;width:auto;mix-blend-mode:multiply}
+.card.win .win-badge img{animation:badgeSpin 2.4s ease-in-out infinite}
+.card.win .win-badge img:last-child{animation-delay:-1.2s}
+@keyframes badgeIn{0%{opacity:0;transform:scale(.3) translateY(20px)}100%{opacity:1;transform:none}}
+@keyframes badgeSpin{0%,100%{transform:scale(1) rotate(-6deg)}50%{transform:scale(1.12) rotate(6deg)}}
+
+/* ประกายดาววิบวับ (ตัด drop-shadow ที่กินเครื่องออก) */
+.spark{position:absolute;z-index:2;pointer-events:none;width:var(--s);height:var(--s);opacity:0;will-change:transform,opacity;
+  background:linear-gradient(135deg,#fff 0%,#ffe48a 50%,#ffc21f 100%);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  animation:twinkle var(--d) ease-in-out var(--dl) infinite}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(90deg)}}
+</style>
+</head>
+<body>
+
+<!-- หิมะ -->
+<canvas id="snow"></canvas>
+
+<header><div class="wrap">
+  <div class="logo">
+    <span><img src="logo2.webp" alt="โลโก้โรงเรียนปทุมวิไล"></span>
+    <div><span class="pw" style="all:unset;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent">PW</span> Student Council</div>
+  </div>
+  <nav><button class="active" data-page="draw">หน้าสุ่มรายชื่อ</button><button data-page="list">รายชื่อนักเรียนทั้งหมด</button></nav>
+</div></header>
+
+<main class="wrap">
+  <!-- ===== หน้าสุ่ม ===== -->
+  <section class="page show" id="page-draw">
+    <div class="head">
+      <div><h1>PW. Happy New Year's Festival</h1><p class="sub">สุ่มรางวัลจากคนทั้งโรงเรียนปทุมวิไล</p></div>
+      <div class="total-badge"><b id="totalCount">0</b><span>รายชื่อในระบบ</span></div>
+    </div>
+
+    <div class="panel settings-bar">
+      <div class="ctrl ctrl-level">
+        <h3>ระดับชั้น</h3>
+        <div class="chips" id="levelChips"></div>
+      </div>
+      <div class="ctrl" id="roomBox" style="display:none">
+        <h3>ห้อง</h3>
+        <select id="roomSelect"></select>
+      </div>
+      <div class="ctrl">
+        <h3>จำนวนที่สุ่มต่อครั้ง</h3>
+        <div class="stepper">
+          <button id="minus">−</button><input id="qty" type="number" value="1" min="1"><button id="plus">+</button>
+        </div>
+      </div>
+      <div class="ctrl ctrl-reset">
+        <button class="btn ghost" id="resetPicked">ล้างประวัติคนที่ถูกสุ่มแล้ว</button>
+      </div>
+    </div>
+
+    <div class="draw-zone">
+      <button class="btn btn-big" id="drawBtn">เริ่มสุ่มรายชื่อ</button>
+      <br><p class="hint" id="poolHint"></p>
+    </div>
+
+    <div class="panel stage" id="stage"></div>
+  </section>
+
+  <!-- ===== หน้ารายชื่อ ===== -->
+  <section class="page" id="page-list">
+    <div class="list-header">
+      <div><h1>รายชื่อนักเรียนทั้งหมด</h1><p class="sub" id="listSub">จัดการฐานข้อมูลและนำเข้าไฟล์ Excel ของโรงเรียน</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <label class="upload-box">📂 <span>อัปโหลดไฟล์ Excel</span>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden></label>
+        <button class="btn ghost" id="exportAll" style="margin:0;height:58px;padding:0 24px;width:auto">⬇️ โหลดไฟล์สำหรับสุ่ม</button>
+      </div>
+    </div>
+
+    <div class="settings">
+      <div class="label">ตั้งค่าการสุ่ม</div>
+      <div class="settings-row">
+        <label class="check"><input type="checkbox" id="noRepeat" checked> ไม่สุ่มซ้ำคนที่เคยได้แล้ว</label>
+        <label class="check"><input type="checkbox" id="soundOn" checked> 🔊 เปิดเสียงตอนสุ่ม</label>
+        <label class="check"><input type="checkbox" id="snowOn" checked> ❄️ เอฟเฟกต์หิมะตก</label>
+
+        <!-- แถบเลื่อนระดับเอฟเฟกต์ฉลอง -->
+        <div class="fx-ctrl">
+          <div class="fx-top"><span>🎆 ระดับเอฟเฟกต์ฉลอง (พลุ + กระดาษโปรย)</span><b id="fxLabel">มากที่สุด</b></div>
+          <input type="range" id="fxLevel" min="0" max="2" step="1" value="2">
+          <div class="fx-ticks"><span data-v="0">ไม่มี</span><span data-v="1">ปานกลาง</span><span data-v="2">มากที่สุด</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="history" id="historyBox" style="display:none">
+      <div class="history-head">
+        <div class="label">ประวัติการสุ่มล่าสุด</div>
+        <div class="toolbar">
+          <button class="btn ghost" id="copyBtn">📋 คัดลอกผลการสุ่ม</button>
+          <button class="btn ghost" id="exportBtn">⬇️ ดาวน์โหลดผล (Excel)</button>
+        </div>
+      </div>
+      <div id="historyList"></div>
+    </div>
+
+    <div class="toolbar-list">
+      <input type="text" id="search" placeholder="🔍 ค้นหาชื่อ หรือเลขประจำตัว...">
+      <select id="levelFilter"></select>
+      <select id="roomFilter"></select>
+    </div>
+    <table><thead><tr><th>#</th><th>ชื่อ-นามสกุล</th><th>ชั้น</th><th>เลขที่</th><th>เลขประจำตัว</th></tr></thead><tbody id="tbody"></tbody></table>
+  </section>
+</main>
+
+<footer></footer>
+
+<div id="ytWinWrap"><div id="ytWinSound"></div></div>
+
+<script>
+/* ================= ตั้งค่าเสียงตอนสุ่มเสร็จ ================= */
+const WIN_SOUND = {
+  youtubeId: 'C_4OggPyq-A', // รหัสคลิป YouTube
+  start: 0,                 // เริ่มเล่นที่วินาทีที่เท่าไหร่ของคลิป
+  duration: 12,             // เล่นนานกี่วินาทีแล้วหยุด
+  file: 'win.mp3'           // ถ้ามีไฟล์เสียงเอง ใส่ชื่อไฟล์ตรงนี้ จะใช้ไฟล์แทน YouTube
+};
+
+/* ================= ป้ายเหนือชื่อผู้โชคดี ================= */
+const WIN_BADGE = {
+  img: 'FreeFire.png',   // ชื่อไฟล์รูป (ต้องอยู่โฟลเดอร์เดียวกับไฟล์ html)
+  text: 'BOOYHA'         // ข้อความกลางป้าย
+};
+new Image().src = WIN_BADGE.img; // โหลดรูปรอไว้ก่อน จะได้ไม่กระตุกตอนป้ายขึ้น
+
+/* ================= ตั้งค่าเอฟเฟกต์ตอนประกาศผล ================= */
+const REVEAL = {
+  roll: 2200,       // เวลาที่ชื่อวิ่งก่อนหยุด (มิลลิวินาที)
+  hold: 1000,       // ค้างที่ชื่อหลอกนานเท่าไหร่ก่อนเปลี่ยนเป็นตัวจริง (1000 = 1 วินาที)
+  fakeOut: true,    // true = ค้างที่ชื่อคนอื่นก่อนแล้วค่อยเปลี่ยน | false = ไม่หลอก
+  fireworks: 8000,  // พลุไฟยิงนานกี่มิลลิวินาที (ระดับ "มากที่สุด")
+  rockets: 1        // ความถี่พลุ (ระดับ "มากที่สุด")
+};
+const FLIP_OUT = 220, FLIP_IN = 280; // เวลาพลิกการ์ด (ต้องตรงกับ CSS flipOut / flipIn)
+
+/* ระดับเอฟเฟกต์ฉลอง: 0 = ไม่มี, 1 = ปานกลาง, 2 = มากที่สุด */
+const FX_PRESET = [
+  {name: 'ไม่มี',     fireworks: 0,                rockets: 0,              burst: 0,   confetti: 0,   cannon: 0,  rays: false, flash: false, sparks: 0},
+  {name: 'ปานกลาง',  fireworks: 3500,             rockets: 0.5,            burst: 0.7, confetti: 0.4, cannon: 10, rays: true,  flash: true,  sparks: 0.5},
+  {name: 'มากที่สุด', fireworks: REVEAL.fireworks, rockets: REVEAL.rockets, burst: 1,   confetti: 1,   cannon: 28, rays: true,  flash: true,  sparks: 1}
+];
+
+/* ================= ปุ่มสุ่มชั้นละ 1 คน ================= */
+const EACH_LEVELS = ['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6']; // ชั้นที่จะสุ่มชั้นละ 1 คน
+
+const $ = id => document.getElementById(id);
+
+/* ================= เอฟเฟกต์หิมะตก ================= */
+const SNOW = {
+  density: 5000,   // ตัวเลขน้อย = หิมะเยอะขึ้น
+  max: 500,        // จำนวนเกล็ดหิมะสูงสุด
+  speed: 1         // ความเร็ว (1 = ปกติ)
+};
+(function snow() {
+  const cv = $('snow'), ctx = cv.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // วาดเกล็ดหิมะต้นแบบ (มีเงา) ไว้ครั้งเดียว แล้วใช้ภาพนี้ซ้ำ เร็วกว่าการคำนวณเงาทุกเม็ดทุกเฟรมมาก
+  const SPR = 48, SR = 14;
+  const sprite = document.createElement('canvas'); sprite.width = sprite.height = SPR;
+  const sc = sprite.getContext('2d');
+  sc.shadowColor = 'rgba(60,100,190,.45)'; sc.shadowBlur = 8;
+  sc.fillStyle = '#fff'; sc.beginPath(); sc.arc(SPR / 2, SPR / 2, SR, 0, Math.PI * 2); sc.fill();
+
+  let W = 0, H = 0, flakes = [], last = performance.now();
+  const make = init => {
+    const r = Math.random() * 2.6 + 0.8;
+    return {x: Math.random() * W, y: init ? Math.random() * H : -10, r,
+      vy: r * 0.35 + 0.3, vx: Math.random() * 0.4 - 0.2,
+      sway: Math.random() * Math.PI * 2, swaySpeed: Math.random() * 0.02 + 0.005,
+      o: Math.random() * 0.4 + 0.55};
+  };
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const target = Math.round(Math.min(SNOW.max, W * H / SNOW.density));
+    while (flakes.length < target) flakes.push(make(true));
+    flakes.length = target;
+  }
+  function tick(now) {
+    const dt = Math.min((now - last) / 16.67, 3) * SNOW.speed; last = now;
+    ctx.clearRect(0, 0, W, H);
+    if ($('snowOn').checked) {
+      for (const f of flakes) {
+        f.sway += f.swaySpeed * dt;
+        f.y += f.vy * dt;
+        f.x += (f.vx + Math.sin(f.sway) * 0.4) * dt;
+        if (f.y > H + 10 || f.x < -20 || f.x > W + 20) Object.assign(f, make(false));
+        const s = SPR * f.r / SR;
+        ctx.globalAlpha = f.o;
+        ctx.drawImage(sprite, f.x - s / 2, f.y - s / 2, s, s);
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(tick);
+  }
+  addEventListener('resize', resize);
+  resize(); requestAnimationFrame(tick);
+})();
+
+let students = JSON.parse(localStorage.getItem('sd_students') || '[]');
+let picked = new Set(JSON.parse(localStorage.getItem('sd_picked') || '[]'));
+let hist = JSON.parse(localStorage.getItem('sd_history') || '[]');
+let level = 'all', room = 'all', drawing = false;
+
+const COLORS = ['#3b7bf5', '#8be6ff', '#2d62e6', '#ffffff'];
+const GOLD = ['#ffd54a', '#ffbf1f', '#fff3b0'];
+const FIRE_COLORS = ['#ff3b6b', '#ffd23f', '#3b7bf5', '#38c8ff', '#b26bff', '#2ee6a6', '#ff8a3d', '#ffb800'];
+
+/* บันทึกแยก: รายชื่อทั้งโรงเรียน (ใหญ่) บันทึกเฉพาะตอนนำเข้าไฟล์ / ประวัติการสุ่ม (เล็ก) บันทึกทุกครั้งที่สุ่ม */
+const saveStudents = () => localStorage.setItem('sd_students', JSON.stringify(students));
+const saveProgress = () => {
+  localStorage.setItem('sd_picked', JSON.stringify([...picked]));
+  localStorage.setItem('sd_history', JSON.stringify(hist.slice(0, 30)));
+};
+const save = () => { saveStudents(); saveProgress(); };
+const later = fn => window.requestIdleCallback ? requestIdleCallback(fn, {timeout: 1500}) : setTimeout(fn, 600);
+
+const rand = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+const cmp = (a, b) => a.localeCompare(b, 'th', {numeric: true});
+const levels = () => [...new Set(students.map(s => s.level))].sort(cmp);
+const rooms = lv => [...new Set(students.filter(s => lv === 'all' || s.level === lv).map(s => s.cls))].sort(cmp);
+const pool = () => students.filter(s => (level === 'all' || s.level === level) && (room === 'all' || s.cls === room) && !($('noRepeat').checked && picked.has(s.key)));
+/* รายชื่อที่สุ่มได้ของแต่ละชั้น ม.1–ม.6 */
+const eachPools = () => EACH_LEVELS.map(l => ({
+  level: l,
+  pool: students.filter(s => s.level === l && !($('noRepeat').checked && picked.has(s.key)))
+}));
+const meta = s => `ชั้น ${s.cls}${s.no ? ' · เลขที่ ' + s.no : ''}${s.id ? ' · ' + s.id : ''}`;
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ================= กระดาษโปรย (คำนวณในเธรดแยก ไม่แย่งเครื่องกับหน้าเว็บ) ================= */
+const party = (() => {
+  if (!window.confetti) return null;
+  const cv = document.createElement('canvas'); cv.id = 'confettiCanvas'; document.body.appendChild(cv);
+  return confetti.create(cv, {resize: true, useWorker: true});
+})();
+
+/* ================= เสียงติ๊ก / ดิ๊ง ================= */
+let audioCtx = null;
+const ac = () => audioCtx || (audioCtx = new (window.AudioContext || window.webkitAudioContext)());
+const soundOn = () => $('soundOn').checked;
+function tone(freq, dur, type = 'sine', vol = 0.15, when = 0) {
+  if (!soundOn()) return;
+  try {
+    const c = ac(), t = c.currentTime + when;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+let lastTick = 0;
+function tickSound() {
+  const now = performance.now();
+  if (now - lastTick < 45) return;
+  lastTick = now;
+  tone(650 + Math.random() * 250, 0.04, 'square', 0.04);
+}
+let lastDing = 0;
+function dingSound() {
+  const now = performance.now();
+  if (now - lastDing < 80) return;
+  lastDing = now;
+  tone(1318.5, 0.35, 'triangle', 0.12);
+  tone(1975.5, 0.25, 'sine', 0.05, 0.03);
+}
+function fanfareSound() {
+  [523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.18, 'triangle', 0.14, i * 0.11));
+  [523.25, 659.25, 783.99, 1046.5].forEach(f => tone(f, 0.9, 'triangle', 0.09, 0.36));
+}
+
+/* ================= เสียงตอนสุ่มเสร็จ (YouTube หรือไฟล์) ================= */
+let ytPlayer = null, ytReady = false, winStopTimer = null;
+const winAudio = WIN_SOUND.file ? new Audio(WIN_SOUND.file) : null;
+if (winAudio) winAudio.preload = 'auto';
+
+window.onYouTubeIframeAPIReady = () => {
+  if (winAudio) return;
+  ytPlayer = new YT.Player('ytWinSound', {
+    width: 200, height: 200, videoId: WIN_SOUND.youtubeId,
+    playerVars: {controls: 0, disablekb: 1, playsinline: 1, rel: 0, start: WIN_SOUND.start},
+    events: {onReady: () => { ytReady = true; }, onError: () => { ytReady = false; }}
+  });
+};
+function primeWinSound() {
+  if (!soundOn()) return;
+  if (winAudio) { winAudio.load(); return; }
+  if (!ytReady) return;
+  try {
+    ytPlayer.mute(); ytPlayer.seekTo(WIN_SOUND.start, true); ytPlayer.playVideo();
+    setTimeout(() => { try { ytPlayer.pauseVideo(); ytPlayer.seekTo(WIN_SOUND.start, true); } catch (e) {} }, 400);
+  } catch (e) {}
+}
+function stopWinSound() {
+  clearTimeout(winStopTimer);
+  try { if (winAudio) winAudio.pause(); if (ytReady) ytPlayer.pauseVideo(); } catch (e) {}
+}
+function playWinSound() {
+  if (!soundOn()) return;
+  clearTimeout(winStopTimer);
+  if (winAudio) {
+    winAudio.currentTime = WIN_SOUND.start;
+    winAudio.play().catch(fanfareSound);
+    winStopTimer = setTimeout(stopWinSound, WIN_SOUND.duration * 1000);
+    return;
+  }
+  if (ytReady) {
+    try {
+      ytPlayer.unMute(); ytPlayer.setVolume(100);
+      ytPlayer.seekTo(WIN_SOUND.start, true); ytPlayer.playVideo();
+      winStopTimer = setTimeout(stopWinSound, WIN_SOUND.duration * 1000);
+      return;
+    } catch (e) {}
+  }
+  fanfareSound();
+}
+
+/* ================= พลุไฟ ================= */
+const FX = (() => {
+  const cv = document.createElement('canvas'); cv.id = 'fx'; document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let W = 0, H = 0, rockets = [], parts = [], until = 0, nextLaunch = 0, raf = 0, last = 0, rate = 1;
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  addEventListener('resize', resize); resize();
+
+  function launch(x = rnd(W * .08, W * .92)) {
+    const ty = rnd(H * .1, H * .45);
+    rockets.push({x, y: H + 10, vx: rnd(-1, 1), vy: -Math.sqrt(2 * .12 * (H + 10 - ty)), color: pickOne(FIRE_COLORS)});
+  }
+  function explode(x, y, color, big = 1) {
+    const n = Math.round(rnd(100, 160) * big);
+    const ring = Math.random() < .35;
+    const color2 = Math.random() < .5 ? pickOne(FIRE_COLORS) : color;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd(-.05, .05);
+      const sp = (ring ? rnd(4.3, 4.8) : rnd(1, 5.8)) * big;
+      parts.push({x, y, px: x, py: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1,
+        decay: rnd(.008, .016), color: i % 3 ? color : color2, w: rnd(1.6, 3.2), glitter: Math.random() < .4});
+    }
+    for (let i = 0; i < 24; i++) parts.push({x, y, px: x, py: y, vx: rnd(-1.6, 1.6), vy: rnd(-1.6, 1.6), life: 1, decay: .03, color: pickOne(GOLD), w: 3, glitter: true});
+    boomSound();
+  }
+  function frame(now) {
+    const dt = Math.min((now - last) / 16.67, 3); last = now;
+    if (now < until && now > nextLaunch) {
+      launch(); if (Math.random() < .55 * rate) launch();
+      nextLaunch = now + rnd(180, 420) / rate;
+    }
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = 'round';
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.vy += .12 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+      ctx.globalAlpha = 1; ctx.strokeStyle = r.color; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(r.x - r.vx * 4, r.y - r.vy * 4); ctx.lineTo(r.x, r.y); ctx.stroke();
+      if (r.vy >= -.5) { explode(r.x, r.y, r.color, rnd(.9, 1.4) * Math.max(rate, .7)); rockets.splice(i, 1); }
+    }
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.px = p.x; p.py = p.y;
+      p.vx *= Math.pow(.97, dt); p.vy = p.vy * Math.pow(.97, dt) + .05 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.decay * dt;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      ctx.globalAlpha = p.glitter && Math.random() < .4 ? p.life * .2 : p.life;
+      ctx.strokeStyle = p.color; ctx.lineWidth = p.w;
+      ctx.beginPath(); ctx.moveTo(p.px - (p.x - p.px) * 2, p.py - (p.y - p.py) * 2); ctx.lineTo(p.x, p.y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (now < until || rockets.length || parts.length) raf = requestAnimationFrame(frame);
+    else { raf = 0; ctx.clearRect(0, 0, W, H); }
+  }
+  function start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  return {
+    show(ms, r = 1) {
+      if (ms <= 0 || r <= 0) return;
+      rate = r;
+      until = performance.now() + ms; nextLaunch = 0;
+      const first = Math.max(2, Math.round(6 * r));
+      for (let i = 0; i < first; i++) setTimeout(() => { if (performance.now() < until) launch(rnd(W * .1, W * .9)); }, i * 120);
+      start();
+    },
+    burstAt(x, y, big = 1) { if (big <= 0) return; explode(x, y, pickOne(FIRE_COLORS), big); start(); },
+    stop() { until = 0; rockets = []; parts = []; }
+  };
+})();
+
+/* ---------- แฟลช / ประกายดาว ---------- */
+const flashEl = document.createElement('div'); flashEl.id = 'flash'; document.body.appendChild(flashEl);
+function flash() { flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); }
+function sparkle(el, count) {
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement('i');
+    s.className = 'spark';
+    s.style.cssText = `left:${rnd(-3, 98)}%;top:${rnd(-12, 100)}%;--s:${rnd(14, 36).toFixed(0)}px;--d:${rnd(1.2, 2.4).toFixed(2)}s;--dl:${rnd(0, 1.5).toFixed(2)}s`;
+    frag.appendChild(s);
+  }
+  el.appendChild(frag); // ใส่ทีเดียวทั้งหมด
+}
+
+/* ---------- หยุดเอฟเฟกต์ฉลองทั้งหมด ---------- */
+let cannonTimer = 0, bigBurstTimer = 0;
+function stopCelebration() {
+  FX.stop();
+  clearInterval(cannonTimer); clearTimeout(bigBurstTimer);
+  if (party) party.reset();
+}
+
+/* ---------- ย่อชื่อให้พอดีกล่อง (ใช้ transform จึงไม่ทำให้การ์ดเปลี่ยนขนาด) ---------- */
+function fitText(el, minScale = .4) {
+  const span = el && el.firstElementChild;
+  if (!span) return;
+  const cs = getComputedStyle(el);
+  const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const need = span.offsetWidth;
+  span.style.whiteSpace = ''; span.style.flex = '';
+  if (!avail || !need || need <= avail) { span.style.transform = ''; return; }
+  const k = avail / need;
+  if (k >= minScale) span.style.transform = `scale(${k.toFixed(3)})`;
+  else { span.style.transform = ''; span.style.whiteSpace = 'normal'; span.style.flex = '0 1 auto'; } // ยาวมากจริงๆ ให้ขึ้นบรรทัดใหม่
+}
+function fitCard(card) {
+  fitText(card.querySelector('.name'), .4);
+  fitText(card.querySelector('.meta'), .5);
+}
+let fitTimer = 0;
+addEventListener('resize', () => {
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(() => document.querySelectorAll('#results .card').forEach(fitCard), 120);
+});
+
+/* ---------- ป้าย BOOYHA พร้อมรูป ---------- */
+function badgeHTML() {
+  const img = `<img src="${esc(WIN_BADGE.img)}" alt="" onerror="this.style.display='none'">`;
+  return `<div class="win-badge">${img}<span>${esc(WIN_BADGE.text)}</span>${img}</div>`;
+}
+
+/* ---------- เสียงลุ้น / วูบ / พลุตูม ---------- */
+let lastBeat = 0, lastWhoosh = 0, lastBoom = 0, noiseBuf = null;
+function heartbeat() {
+  const now = performance.now(); if (now - lastBeat < 200) return; lastBeat = now;
+  tone(70, .2, 'sine', .45); tone(58, .25, 'sine', .35, .18);
+}
+function whoosh() {
+  if (!soundOn()) return;
+  const now = performance.now(); if (now - lastWhoosh < 120) return; lastWhoosh = now;
+  try {
+    const c = ac(), t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(250, t); o.frequency.exponentialRampToValueAtTime(1600, t + .35);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + .4);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + .45);
+  } catch (e) {}
+}
+function boomSound() {
+  if (!soundOn()) return;
+  const now = performance.now(); if (now - lastBoom < 120) return; lastBoom = now;
+  try {
+    const c = ac();
+    if (!noiseBuf) {
+      noiseBuf = c.createBuffer(1, c.sampleRate * .8, c.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
+    s.buffer = noiseBuf; f.type = 'lowpass';
+    f.frequency.setValueAtTime(1200, t); f.frequency.exponentialRampToValueAtTime(200, t + .6);
+    g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.0001, t + .7);
+    s.connect(f).connect(g).connect(c.destination); s.start(t); s.stop(t + .75);
+  } catch (e) {}
+}
+
+/* ================= จำค่าตั้งค่า ================= */
+$('soundOn').checked = localStorage.getItem('sd_sound') !== 'off';
+$('noRepeat').checked = localStorage.getItem('sd_norepeat') !== 'off';
+$('snowOn').checked = localStorage.getItem('sd_snow') !== 'off';
+$('fxLevel').value = localStorage.getItem('sd_fx') ?? '2';
+$('soundOn').onchange = () => { localStorage.setItem('sd_sound', soundOn() ? 'on' : 'off'); if (!soundOn()) stopWinSound(); };
+$('noRepeat').onchange = () => { localStorage.setItem('sd_norepeat', $('noRepeat').checked ? 'on' : 'off'); resetStage(); renderCounts(); };
+$('snowOn').onchange = () => localStorage.setItem('sd_snow', $('snowOn').checked ? 'on' : 'off');
+
+/* ================= แถบเลื่อนระดับเอฟเฟกต์ ================= */
+const fxSet = () => FX_PRESET[+$('fxLevel').value] || FX_PRESET[2];
+function updateFxLabel() {
+  const v = +$('fxLevel').value;
+  $('fxLabel').textContent = fxSet().name;
+  $('fxLevel').style.setProperty('--p', (v / 2 * 100) + '%');
+  document.querySelectorAll('.fx-ticks span').forEach(s => s.classList.toggle('on', +s.dataset.v === v));
+}
+function previewFx() {               // ยิงพลุตัวอย่างให้เห็นความต่างของแต่ละระดับ
+  const lv = fxSet();
+  if (!lv.burst) return;
+  if (soundOn()) { try { ac().resume(); } catch (e) {} }
+  FX.burstAt(innerWidth / 2, innerHeight * .35, lv.burst);
+  if (party && lv.confetti) party({particleCount: Math.round(80 * lv.confetti), spread: 90, startVelocity: 40,
+    origin: {x: .5, y: .4}, colors: [...COLORS, ...GOLD], shapes: ['star', 'circle']});
+}
+function setFxLevel(v, preview) {
+  $('fxLevel').value = v;
+  localStorage.setItem('sd_fx', String(v));
+  updateFxLabel();
+  if (fxSet().fireworks === 0) { stopCelebration(); $('stage').querySelector('.rays')?.remove(); }
+  if (preview) previewFx();
+}
+$('fxLevel').oninput = () => setFxLevel(+$('fxLevel').value, false);
+$('fxLevel').onchange = previewFx;
+document.querySelectorAll('.fx-ticks span').forEach(s => s.onclick = () => setFxLevel(+s.dataset.v, true));
+updateFxLabel();
+
+/* ================= อ่านไฟล์ Excel ================= */
+function parseWorkbook(wb) {
+  const out = [];
+  wb.SheetNames.forEach(sn => {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header: 1, defval: '', raw: false});
+    let col = null, curClass = '';
+    rows.forEach(r => {
+      const cells = r.map(c => String(c).trim());
+      const filled = cells.filter(Boolean);
+      const line = filled.join(' ');
+      const m = line.match(/(มัธยมศึกษา|ประถมศึกษา)ปีที่\s*(\d+)\s*\/\s*(\d+)/);
+      if (m && filled.length <= 2) { curClass = `${m[1] === 'ประถมศึกษา' ? 'ป' : 'ม'}.${m[2]}/${m[3]}`; return; }
+      const h = cells.map(c => c.replace(/\s/g, ''));
+      if (h.some(c => c.startsWith('เลขที่')) && h.some(c => c.includes('ชื่อ'))) {
+        col = {no: h.findIndex(c => c.startsWith('เลขที่')), id: h.findIndex(c => (c.includes('ประจำตัว') || c.includes('รหัส')) && !c.includes('ประชาชน')), name: h.findIndex(c => c.includes('ชื่อ') && !c.includes('ที่ปรึกษา') && !c.includes('ผู้ปกครอง')), cls: h.findIndex(c => c === 'ชั้น' || c === 'ห้อง')};
+        return;
+      }
+      if (!col || col.name < 0) return;
+      const name = (cells[col.name] || '').replace(/\s+/g, ' ').trim();
+      const no = col.no >= 0 ? cells[col.no] : '';
+      if (!name || /ที่ปรึกษา/.test(line)) return;
+      if (col.cls < 0 && !/^\d+$/.test(no)) return;
+      let cls = col.cls >= 0 && cells[col.cls] ? cells[col.cls] : (curClass || sn);
+      cls = cls.replace(/\s/g, '');
+      const id = col.id >= 0 ? cells[col.id] : '';
+      const lm = cls.match(/^(ม|ป)\.?(\d+)/);
+      out.push({name, cls, no, id, level: lm ? `${lm[1]}.${lm[2]}` : cls.split('/')[0], key: id || `${cls}|${no}|${name}`});
+    });
+  });
+  return out.sort((a, b) => cmp(a.cls, b.cls) || (+a.no) - (+b.no));
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = parseWorkbook(XLSX.read(e.target.result, {type: 'array'}));
+      if (!data.length) return alert('ไม่พบรายชื่อในไฟล์ กรุณาตรวจสอบรูปแบบไฟล์');
+      students = data; picked.clear(); hist = []; level = 'all'; room = 'all'; save(); resetStage(); renderAll();
+      alert(`✅ นำเข้าสำเร็จ ${data.length} รายชื่อ`);
+    } catch (err) { alert('อ่านไฟล์ไม่สำเร็จ: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ================= โหลด students.xlsx อัตโนมัติ (ถ้ามีในโฟลเดอร์) ================= */
+async function loadDefaultFile() {
+  if (students.length) return;
+  try {
+    const res = await fetch('students.xlsx', {cache: 'no-store'});
+    if (!res.ok) return;
+    const data = parseWorkbook(XLSX.read(await res.arrayBuffer(), {type: 'array'}));
+    if (!data.length) return;
+    students = data; picked.clear(); hist = []; level = 'all'; room = 'all';
+    save(); resetStage(); renderAll();
+  } catch (e) {}
+}
+
+/* ================= แสดงผล ================= */
+function renderChips() {
+  const lv = levels();
+  const chips = [['all', `ทั้งโรงเรียน (${students.length})`], ...lv.map(l => [l, `${l} (${students.filter(s => s.level === l).length})`])]
+    .map(([v, t]) => `<button class="chip ${level === v ? 'active' : ''}" data-v="${esc(v)}">${esc(t)}</button>`);
+  // ปุ่มสุ่มชั้นละ 1 คน วางไว้ถัดจากชิป ม.6 (ถ้าไม่มี ม.6 จะไปอยู่ท้ายสุด)
+  if (EACH_LEVELS.some(l => lv.includes(l))) {
+    const i = lv.indexOf('ม.6');
+    chips.splice(i >= 0 ? i + 2 : chips.length, 0,
+      `<button class="chip chip-each" id="eachBtn" data-action="each">🎯 สุ่ม ม.1–ม.6 ชั้นละ 1 คน</button>`);
+  }
+  $('levelChips').innerHTML = chips.join('');
+  $('roomBox').style.display = level === 'all' ? 'none' : 'block';
+  $('roomSelect').innerHTML = `<option value="all">ทุกห้อง</option>` + rooms(level).map(r => `<option ${r === room ? 'selected' : ''}>${esc(r)}</option>`).join('');
+}
+function renderCounts() {
+  const p = pool().length;
+  $('totalCount').textContent = students.length.toLocaleString();
+  $('poolHint').textContent = students.length ? `สุ่มจากตัวเลือกนี้ ${p.toLocaleString()} คน` : 'ยังไม่มีข้อมูล กรุณานำเข้าไฟล์ Excel ที่หน้ารายชื่อ';
+  if ($('readyCount')) $('readyCount').textContent = p.toLocaleString();
+  $('drawBtn').disabled = !p || drawing;
+  if ($('eachBtn')) $('eachBtn').disabled = drawing || !eachPools().some(g => g.pool.length);
+}
+function renderListFilters(resetRoom = false) {
+  const lf = $('levelFilter').value || 'all';
+  const rf = resetRoom ? 'all' : ($('roomFilter').value || 'all');
+  $('levelFilter').innerHTML = `<option value="all">ทุกระดับชั้น</option>` + levels().map(l => `<option ${l === lf ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  $('roomFilter').innerHTML = `<option value="all">ทุกห้อง</option>` + rooms($('levelFilter').value).map(r => `<option ${r === rf ? 'selected' : ''}>${esc(r)}</option>`).join('');
+}
+function renderList() {
+  const q = $('search').value.trim().toLowerCase(), lf = $('levelFilter').value, rf = $('roomFilter').value;
+  const rows = students.filter(s => (lf === 'all' || s.level === lf) && (rf === 'all' || s.cls === rf) && (s.name.toLowerCase().includes(q) || String(s.id).includes(q)));
+  $('listSub').textContent = `ทั้งหมด ${students.length.toLocaleString()} คน · แสดง ${rows.length.toLocaleString()} คน`;
+  $('tbody').innerHTML = rows.slice(0, 1500).map((s, i) => `<tr><td>${i + 1}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.cls)}</td><td>${esc(s.no)}</td><td>${esc(s.id)}</td></tr>`).join('');
+}
+function renderHistory() {
+  $('historyBox').style.display = hist.length ? 'block' : 'none';
+  $('historyList').innerHTML = hist.slice(0, 10).map((h, i) => `<div class="history-item ${i === 0 ? 'latest' : ''}"><small>${esc(h.time)} · ${esc(h.scope)} · ${h.items.length} คน</small><br><b>${h.items.map(s => esc(s.name)).join(', ')}</b></div>`).join('');
+}
+function resetStage() {
+  $('stage').innerHTML = `<div class="ready"><div class="label">พร้อมสุ่ม</div><div class="big" id="readyCount">0</div><div class="sub" style="margin-top:6px">รายชื่อในรอบนี้</div></div>`;
+}
+function renderAll() { renderChips(); renderCounts(); renderListFilters(); renderList(); renderHistory(); }
+function goPage(name) {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x.dataset.page === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('show', p.id === 'page-' + name));
+  window.scrollTo({top: 0, behavior: 'smooth'});
+  if (name === 'draw') requestAnimationFrame(() => document.querySelectorAll('#results .card').forEach(fitCard));
+}
+
+/* ================= การสุ่ม ================= */
+function sample(arr, n) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, n);
+}
+
+/* เอฟเฟกต์ของการ์ดผู้ชนะแต่ละใบ: ทยอยเริ่มทีละเฟรม ไม่ให้กองอยู่ในเฟรมเดียว */
+function celebrateCard(card, n) {
+  const lv = fxSet();
+  const sp = Math.round((n === 1 ? 30 : 10) * lv.sparks);
+  if (sp) sparkle(card, sp);
+  if (!lv.burst && !lv.confetti) return;
+  requestAnimationFrame(() => {
+    const r = card.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    FX.burstAt(cx, r.top + 30, (n === 1 ? 1.6 : 1) * lv.burst);
+    requestAnimationFrame(() => {
+      if (party && lv.confetti > 0) party({particleCount: Math.round((n === 1 ? 140 : 60) * lv.confetti), spread: 100, startVelocity: 40, scalar: 1.3,
+        shapes: ['star', 'circle'], origin: {x: cx / innerWidth, y: cy / innerHeight}, colors: [...COLORS, ...GOLD]});
+    });
+  });
+}
+
+/* สุ่มปกติ (ตามระดับชั้น/ห้องที่เลือก) */
+function draw() {
+  if (drawing) return;
+  const p = pool();
+  const n = Math.min(Math.max(1, +$('qty').value || 1), p.length);
+  if (!n) return;
+  const winners = sample(p, n);
+  startDraw({
+    winners,
+    pools: winners.map(() => p),
+    scope: level === 'all' ? 'ทั้งโรงเรียน' : (room === 'all' ? level : room)
+  });
+}
+
+/* สุ่ม ม.1–ม.6 ชั้นละ 1 คน */
+function drawEachLevel() {
+  if (drawing) return;
+  const groups = eachPools();
+  const ok = groups.filter(g => g.pool.length);
+  const missing = groups.filter(g => !g.pool.length).map(g => g.level);
+  if (!ok.length) return alert('ไม่มีรายชื่อเหลือให้สุ่มใน ม.1–ม.6');
+  if (missing.length && !confirm(`ไม่มีรายชื่อเหลือใน ${missing.join(', ')}\nจะสุ่มเฉพาะชั้นที่เหลือต่อไหม?`)) return;
+  startDraw({
+    winners: ok.map(g => g.pool[rand(g.pool.length)]),
+    pools: ok.map(g => g.pool),
+    labels: ok.map(g => g.level),
+    scope: 'ม.1–ม.6 ชั้นละ 1 คน'
+  });
+}
+
+/* ตัวเล่นแอนิเมชันการสุ่ม (ใช้ร่วมกันทั้ง 2 แบบ)
+   pools[i] = รายชื่อที่ใช้วิ่ง/หลอกของการ์ดใบที่ i, labels[i] = ป้ายมุมการ์ด */
+function startDraw({winners, pools, labels = null, scope}) {
+  const n = winners.length;
+  if (!n || drawing) return;
+  if (soundOn()) { try { ac().resume(); } catch (e) {} }
+  stopWinSound();
+  primeWinSound();
+  stopCelebration();
+  drawing = true; renderCounts();
+  const winKeys = new Set(winners.map(w => w.key));
+  const stage = $('stage');
+  stage.innerHTML = `<div class="results ${n === 1 ? 'single' : ''}" id="results"></div>`;
+  stage.scrollIntoView({behavior: 'smooth', block: 'center'});
+  const box = $('results'), step = Math.min(400, 3000 / n);
+  const minDelay = n > 50 ? 120 : 40;
+  const fancy = n <= 10;
+  let finished = 0;
+
+  winners.forEach((w, i) => {
+    const pc = pools[i];
+    const fake = REVEAL.fakeOut && pc.some(s => !winKeys.has(s.key));
+    const tag = labels ? labels[i] : '#' + (i + 1);
+    const card = document.createElement('div');
+    card.className = 'card rolling';
+    card.style.animationDelay = Math.min(i * 40, 600) + 'ms';
+    // ถ้าสุ่ม 1 คน ใส่ป้าย BOOYHA ไว้ก่อนเลย (ซ่อนอยู่) การ์ดจะได้ไม่ยืดตอนป้ายโผล่
+    card.innerHTML = (n === 1 ? badgeHTML() : '') + `<span class="no">${esc(tag)}</span><div class="name"><span></span></div><div class="meta"><span></span></div>`;
+    box.appendChild(card);
+    const nameEl = card.querySelector('.name>span'), metaEl = card.querySelector('.meta>span');
+    const setText = (nm, mt) => { nameEl.textContent = nm; metaEl.textContent = mt; fitCard(card); };
+    const total = REVEAL.roll + i * step, start = performance.now();
+
+    const reveal = () => {
+      card.classList.remove('rolling', 'hold');
+      card.style.animationDelay = '0ms';
+      card.classList.add('flip-out');            // จังหวะ 1: พลิกการ์ดไปจนหันข้าง
+      whoosh();
+      setTimeout(() => {
+        // การ์ดหันข้างอยู่ (มองไม่เห็น) → เปลี่ยนชื่อ กรอบ และป้ายตอนนี้ จะไม่เห็นการกระตุก
+        nameEl.textContent = w.name; metaEl.textContent = meta(w);
+        card.classList.remove('flip-out');
+        card.classList.add('done', 'flip-in');   // จังหวะ 2: พลิกกลับมาเป็นกรอบใหม่
+        if (fancy) card.classList.add('win');
+        fitCard(card);
+        setTimeout(() => {
+          card.classList.remove('flip-in');
+          dingSound();
+          if (fancy) celebrateCard(card, n);
+          if (++finished === n) done(winners, scope);
+        }, FLIP_IN);
+      }, FLIP_OUT);
+    };
+
+    (function roll() {
+      const elapsed = performance.now() - start;
+      if (elapsed >= total) {
+        if (fake) {
+          let d = pc[rand(pc.length)];
+          for (let k = 0; k < 30 && winKeys.has(d.key); k++) d = pc[rand(pc.length)];
+          card.classList.replace('rolling', 'hold');
+          card.style.animationDelay = '0ms';
+          setText(d.name, meta(d));
+          heartbeat(); setTimeout(heartbeat, 500);
+          setTimeout(reveal, REVEAL.hold);
+        } else reveal();
+        return;
+      }
+      const r = pc[rand(pc.length)];
+      setText(r.name, 'ชั้น ' + r.cls);
+      tickSound();
+      const t = elapsed / total;
+      setTimeout(roll, minDelay + 260 * t * t * t);
+    })();
+  });
+}
+
+function startConfetti(lv) {
+  if (!party || lv.confetti <= 0) return;
+  const k = lv.confetti;
+  const opts = {colors: [...COLORS, ...GOLD], scalar: 1.4, shapes: ['star', 'circle', 'square']};
+  party({...opts, particleCount: Math.round(260 * k), spread: 140, startVelocity: 55, origin: {y: .6}});
+  clearInterval(cannonTimer);
+  if (lv.cannon > 0) {
+    let shots = 0;
+    const per = Math.max(4, Math.round(25 * k));
+    cannonTimer = setInterval(() => {
+      party({...opts, particleCount: per, angle: 60, spread: 65, startVelocity: 75, origin: {x: 0, y: .9}});
+      party({...opts, particleCount: per, angle: 120, spread: 65, startVelocity: 75, origin: {x: 1, y: .9}});
+      if (++shots >= lv.cannon) clearInterval(cannonTimer);
+    }, 130);
+  }
+  clearTimeout(bigBurstTimer);
+  bigBurstTimer = setTimeout(() => party({...opts, particleCount: Math.round(220 * k), spread: 360, startVelocity: 45, ticks: 300, origin: {x: .5, y: .35}}), 900);
+}
+
+function done(winners, scope) {
+  drawing = false;
+  winners.forEach(w => picked.add(w.key));
+  hist.unshift({time: new Date().toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'}), scope, items: winners.map(({name, cls, no, id}) => ({name, cls, no, id}))});
+  renderCounts();
+  playWinSound();
+
+  // ทยอยเริ่มเอฟเฟกต์ทีละเฟรม: แฟลช+ลำแสง → พลุ → กระดาษโปรย
+  const stage = $('stage'), lv = fxSet();
+  requestAnimationFrame(() => {
+    if (lv.flash) flash();
+    if (lv.rays && !stage.querySelector('.rays')) stage.insertAdjacentHTML('afterbegin', '<div class="rays"></div>');
+    requestAnimationFrame(() => {
+      FX.show(lv.fireworks, lv.rockets);
+      requestAnimationFrame(() => startConfetti(lv));
+    });
+  });
+
+  // งานที่ไม่ต้องเห็นทันที (บันทึก/อัปเดตหน้าประวัติ) ไปทำตอนเครื่องว่าง
+  later(() => { saveProgress(); renderHistory(); });
+}
+
+/* ================= คัดลอก / ดาวน์โหลด ================= */
+const latest = () => (hist[0] ? hist[0].items : []);
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  document.execCommand('copy'); ta.remove();
+  return Promise.resolve();
+}
+$('copyBtn').onclick = () => {
+  const list = latest();
+  if (!list.length) return alert('ยังไม่มีผลการสุ่ม');
+  copyText(list.map((s, i) => `${i + 1}. ${s.name} ${meta(s)}`).join('\n')).then(() => {
+    $('copyBtn').textContent = '✅ คัดลอกแล้ว';
+    setTimeout(() => $('copyBtn').textContent = '📋 คัดลอกผลการสุ่ม', 1500);
+  }).catch(() => alert('คัดลอกไม่สำเร็จ'));
+};
+$('exportBtn').onclick = () => {
+  const list = latest();
+  if (!list.length) return alert('ยังไม่มีผลการสุ่ม');
+  const ws = XLSX.utils.json_to_sheet(list.map((s, i) => ({'ลำดับ': i + 1, 'ชื่อ-นามสกุล': s.name, 'ชั้น': s.cls, 'เลขที่': s.no, 'เลขประจำตัว': s.id})));
+  ws['!cols'] = [{wch: 6}, {wch: 32}, {wch: 8}, {wch: 6}, {wch: 12}];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ผลการสุ่ม');
+  XLSX.writeFile(wb, `ผลการสุ่ม_${new Date().toISOString().slice(0, 10)}.xlsx`);
+};
+
+/* ================= Event ================= */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => goPage(b.dataset.page));
+$('levelChips').onclick = e => {
+  const c = e.target.closest('.chip');
+  if (!c || drawing) return;
+  if (c.dataset.action === 'each') return drawEachLevel();   // ปุ่มสุ่ม ม.1–ม.6 ชั้นละ 1 คน
+  level = c.dataset.v; room = 'all'; resetStage(); renderChips(); renderCounts();
+};
+$('roomSelect').onchange = e => { if (drawing) return; room = e.target.value; resetStage(); renderCounts(); };
+$('minus').onclick = () => $('qty').value = Math.max(1, +$('qty').value - 1);
+$('plus').onclick = () => $('qty').value = +$('qty').value + 1;
+$('drawBtn').onclick = draw;
+$('resetPicked').onclick = () => { if (confirm('ล้างประวัติคนที่ถูกสุ่มแล้ว?')) { picked.clear(); hist = []; saveProgress(); resetStage(); renderAll(); } };
+$('fileInput').onchange = e => handleFile(e.target.files[0]);
+$('exportAll').onclick = () => {
+  if (!students.length) return alert('ยังไม่มีข้อมูลนักเรียน');
+  const wb = XLSX.utils.book_new();
+  const add = (name, list) => {
+    const ws = XLSX.utils.json_to_sheet(list.map(s => ({'ชื่อ-นามสกุล': s.name, 'ชั้น': s.cls, 'เลขที่': +s.no || s.no, 'เลขประจำตัว': s.id})));
+    XLSX.utils.sheet_add_aoa(ws, [['ค่าสุ่ม']], {origin: 'E1'});
+    list.forEach((_, i) => ws[XLSX.utils.encode_cell({r: i + 1, c: 4})] = {t: 'n', f: 'RAND()'});
+    ws['!cols'] = [{wch: 32}, {wch: 8}, {wch: 6}, {wch: 12}, {wch: 10}];
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  };
+  add('ทั้งโรงเรียน', students);
+  levels().forEach(l => add(l, students.filter(s => s.level === l)));
+  XLSX.writeFile(wb, 'รายชื่อนักเรียน_สำหรับสุ่ม.xlsx');
+};
+$('search').oninput = renderList;
+$('levelFilter').onchange = () => { renderListFilters(true); renderList(); };
+$('roomFilter').onchange = renderList;
+
+resetStage(); renderAll();
+loadDefaultFile();
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
